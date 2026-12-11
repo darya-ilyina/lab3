@@ -29,9 +29,27 @@ def home():
     summary="Вычисление суммы и произведения чисел"
 )
 def calculate(
-    L: int = Query(description="Нижняя граница диапазона"),
-    U: int = Query(description="Верхняя граница диапазона")
+L: str = Query(description="Нижняя граница диапазона"),
+U: str = Query(description="Верхняя граница диапазона")
 ):
+    # буквы
+    try:
+        L = int(L)
+        U = int(U)
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Ошибка ввода: необходимо вводить только целые числа"
+        )
+
+# огр на число
+    if L < -1000000 or L > 1000000 or U < -1000000 or U > 1000000:
+        raise HTTPException(
+            status_code=400,
+            detail="Числа должны находиться в диапазоне от -1000000 до 1000000"
+        )
+
+    
     if L > U:
         raise HTTPException(
             status_code=400,
