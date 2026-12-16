@@ -1,12 +1,7 @@
-from fastapi import (
-    FastAPI,
-    HTTPException,
-    Query,
-    Request,
-    Depends
-)
+﻿from fastapi import FastAPI, HTTPException, Query, Depends, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,15 +12,16 @@ from auth import router as auth_router
 
 app = FastAPI(
     title="FoodGo API",
-    description="API приложения доставки еды и калькулятора диапазона.",
+    description="API приложения доставки еды",
     version="1.0.0"
 )
 
-# Подключаем маршруты авторизации и регистрации
+
+# Подключение авторизации
 app.include_router(auth_router)
 
 
-# Обработка ошибок проверки входных данных
+# Обработка ошибок валидации
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(
     request: Request,
@@ -51,7 +47,7 @@ async def validation_exception_handler(
     )
 
 
-# Модель ответа калькулятора
+# Модель ответа калькулятора из лабораторной работы №3
 class CalculationResponse(BaseModel):
     model_config = ConfigDict(strict=True)
 
@@ -59,12 +55,6 @@ class CalculationResponse(BaseModel):
     U: int
     sum: int
     product: int
-
-
-# Главная страница
-@app.get("/")
-def home():
-    return {"message": "Сервер работает!"}
 
 
 # Калькулятор из лабораторной работы №3
@@ -105,7 +95,6 @@ def calculate(
         )
 
     numbers = range(L, U + 1)
-
     total = sum(numbers)
 
     product = 1
@@ -128,7 +117,14 @@ def calculate(
 @app.get("/db-check")
 async def db_check(db: AsyncSession = Depends(get_db)):
     result = await db.execute(text("SELECT 1"))
-    return {
-        "database": "connected",
-        "result": result.scalar()
-    }
+    return {"database": "connected", "result": result.scalar()}
+
+
+# Подключение статических файлов Frontend
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+# Главная страница FoodGo
+@app.get("/")
+async def home():
+    return FileResponse("static/index.html")

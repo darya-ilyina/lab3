@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodGo — Регистрация</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <main class="container">
+        <h1>FoodGo</h1>
+        <h2>Создать аккаунт</h2>
+        <p>Заполните данные для регистрации</p>
+
+        <form id="registerForm">
+            <label>Email</label>
+            <input type="email" id="email" required>
+
+            <label>Пароль</label>
+            <input type="password" id="password" required minlength="8">
+
+            <label>ФИО</label>
+            <input type="text" id="fullName" required>
+
+            <button type="submit">Зарегистрироваться</button>
+        </form>
+
+        <div id="message"></div>
+    </main>
+    <script src="/static/app.js"></script>
+</body>
+</html>
