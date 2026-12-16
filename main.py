@@ -32,7 +32,6 @@ def calculate(
 L: str = Query(description="Нижняя граница диапазона"),
 U: str = Query(description="Верхняя граница диапазона")
 ):
-    # буквы
     try:
         L = int(L)
         U = int(U)
@@ -42,7 +41,6 @@ U: str = Query(description="Верхняя граница диапазона")
             detail="Ошибка ввода: необходимо вводить только целые числа"
         )
 
-# огр на число
     if L < -1000000 or L > 1000000 or U < -1000000 or U > 1000000:
         raise HTTPException(
             status_code=400,
