@@ -42,6 +42,31 @@
             </form>
 
             <div id="loginMessage"></div>
+<hr>
+
+
+
+        <h2>Восстановление пароля</h2>
+        <p>Введите email и придумайте новый пароль</p>
+
+        <form id="resetPasswordForm">
+            <label>Email</label>
+            <input type="email" id="resetEmail" required>
+
+            <label>Новый пароль</label>
+            <input
+                type="password"
+                id="newPassword"
+                required
+                minlength="8"
+                maxlength="128"
+            >
+
+            <button type="submit">Изменить пароль</button>
+        </form>
+
+        <div id="resetMessage"></div>
+
 
 
     </main>

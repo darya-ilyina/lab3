@@ -346,3 +346,111 @@ async def login(
 
 
 
+# модель запроса для восстановления пароля
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+    newPassword: str = Field(min_length=8, max_length=128)
+
+    # приводим email к нижнему регистру
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value):
+        return str(value).lower()
+
+    # проверяем сложность нового пароля
+    @field_validator("newPassword")
+    @classmethod
+    def validate_password(cls, value):
+        if not re.search(r"[A-Za-zА-Яа-я]", value):
+            raise ValueError("пароль должен содержать буквы")
+        if not re.search(r"\d", value):
+            raise ValueError("пароль должен содержать цифры")
+        return value
+
+
+# восстановление пароля пользователя
+@router.post("/password-reset")
+async def password_reset(
+    data: PasswordResetRequest,
+    db: AsyncSession = Depends(get_db),
+    x_user_id: str | None = Header(default=None)
+):
+    # проверяем, не авторизован ли уже пользователь
+    if x_user_id:
+        try:
+            user_uuid = UUID(x_user_id)
+        except ValueError:
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "некорректный идентификатор пользователя"
+                    }
+                }
+            )
+
+        logged_in_user = await db.scalar(
+            select(Account).where(
+                Account.id == user_uuid,
+                Account.is_logged_in == True
+            )
+        )
+
+        if logged_in_user:
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "error": {
+                        "code": "ALREADY_AUTHENTICATED",
+                        "message": "пользователь уже авторизован"
+                    }
+                }
+            )
+
+    # ищем учётную запись по email
+    account = await db.scalar(
+        select(Account).where(Account.email == data.email)
+    )
+
+    # проверяем, существует ли аккаунт
+    if account is None:
+        return JSONResponse(
+            status_code=404,
+            content={
+                "error": {
+                    "code": "ACCOUNT_NOT_FOUND",
+                    "message": "учётная запись не найдена"
+                }
+            }
+        )
+
+    # проверяем, подтверждён ли email
+    if not account.email_confirmed:
+        return JSONResponse(
+            status_code=403,
+            content={
+                "error": {
+                    "code": "EMAIL_NOT_CONFIRMED",
+                    "message": "email не подтверждён"
+                }
+            }
+        )
+
+    # сохраняем хеш нового пароля и завершаем активную сессию
+    account.password_hash = hash_password(data.newPassword)
+    account.is_logged_in = False
+
+    await db.commit()
+
+    return {
+        "data": {
+            "passwordChanged": True
+        }
+    }
+
+
+
+
+
+
