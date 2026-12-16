@@ -1,14 +1,57 @@
-
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Query,
+    Request,
+    Depends
+)
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from database import get_db
+from auth import router as auth_router
+
 
 app = FastAPI(
-    title="Калькулятор диапазона",
-    description="Вычисление суммы и произведения целых чисел от L до U включительно.",
+    title="FoodGo API",
+    description="API приложения доставки еды и калькулятора диапазона.",
     version="1.0.0"
 )
 
+# Подключаем маршруты авторизации и регистрации
+app.include_router(auth_router)
 
+
+# Обработка ошибок проверки входных данных
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request,
+    exc: RequestValidationError
+):
+    details = []
+
+    for error in exc.errors():
+        details.append({
+            "field": ".".join(str(x) for x in error["loc"][1:]),
+            "message": error["msg"]
+        })
+
+    return JSONResponse(
+        status_code=400,
+        content={
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "Переданные данные не прошли проверку",
+                "details": details
+            }
+        }
+    )
+
+
+# Модель ответа калькулятора
 class CalculationResponse(BaseModel):
     model_config = ConfigDict(strict=True)
 
@@ -18,19 +61,21 @@ class CalculationResponse(BaseModel):
     product: int
 
 
+# Главная страница
 @app.get("/")
 def home():
     return {"message": "Сервер работает!"}
 
 
+# Калькулятор из лабораторной работы №3
 @app.get(
     "/calculate",
     response_model=CalculationResponse,
     summary="Вычисление суммы и произведения чисел"
 )
 def calculate(
-L: str = Query(description="Нижняя граница диапазона"),
-U: str = Query(description="Верхняя граница диапазона")
+    L: str = Query(description="Нижняя граница диапазона"),
+    U: str = Query(description="Верхняя граница диапазона")
 ):
     try:
         L = int(L)
@@ -47,7 +92,6 @@ U: str = Query(description="Верхняя граница диапазона")
             detail="Числа должны находиться в диапазоне от -1000000 до 1000000"
         )
 
-    
     if L > U:
         raise HTTPException(
             status_code=400,
@@ -79,4 +123,12 @@ U: str = Query(description="Верхняя граница диапазона")
         product=product
     )
 
-    
+
+# Проверка подключения к базе данных
+@app.get("/db-check")
+async def db_check(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(text("SELECT 1"))
+    return {
+        "database": "connected",
+        "result": result.scalar()
+    }
