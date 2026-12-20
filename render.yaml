@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: lab3-foodgo
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && python seed_data.py && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /db-check
+    envVars:
+      - key: DB_USER
+        fromDatabase:
+          name: lab3-foodgo-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: lab3-foodgo-db
+          property: password
+      - key: DB_HOST
+        fromDatabase:
+          name: lab3-foodgo-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: lab3-foodgo-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: lab3-foodgo-db
+          property: database
+
+databases:
+  - name: lab3-foodgo-db
+    plan: free
+    region: frankfurt
+    databaseName: foodgo

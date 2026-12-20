@@ -45,7 +45,7 @@ class RegisterRequest(BaseModel):
 
 
 def hash_password(password: str) -> str:
-    # Предварительный SHA-256 позволяет поддержать пароли длиннее 72 байт.
+    # предварительный sha-256 позволяет поддержать пароли длиннее 72 байт.
     password_bytes = hashlib.sha256(password.encode("utf-8")).digest()
     return bcrypt.hashpw(
         password_bytes,
@@ -59,7 +59,7 @@ async def register(
     db: AsyncSession = Depends(get_db),
     x_user_id: str | None = Header(default=None)
 ):
-    # Проверяем, не авторизован ли уже пользователь.
+    # проверяем, не авторизован ли уже пользователь.
     if x_user_id:
         try:
             user_id = UUID(x_user_id)
@@ -85,7 +85,7 @@ async def register(
                     }
                 )
 
-    # Проверяем, существует ли такой email.
+    # проверяем, существует ли такой email.
     result = await db.execute(
         select(Account).where(Account.email == data.email)
     )
@@ -103,7 +103,7 @@ async def register(
             }
         )
 
-    # Создаём новую учётную запись.
+    # создаём новую учётную запись.
     account = Account(
         email=data.email,
         password_hash=hash_password(data.password),
@@ -143,7 +143,7 @@ async def confirm_email(
     db: AsyncSession = Depends(get_db),
     x_user_id: str | None = Header(default=None)
 ):
-    # Проверяем, не авторизован ли уже пользователь.
+    # проверяем, не авторизован ли уже пользователь.
     if x_user_id:
         try:
             user_id = UUID(x_user_id)
@@ -170,14 +170,14 @@ async def confirm_email(
                     }
                 )
 
-    # Ищем учётную запись по email.
+    # ищем учётную запись по email.
     result = await db.execute(
         select(Account).where(Account.email == data.email)
     )
 
     account = result.scalar_one_or_none()
 
-    # Если учётная запись не найдена.
+    # если учётная запись не найдена.
     if account is None:
         return JSONResponse(
             status_code=404,
@@ -190,7 +190,7 @@ async def confirm_email(
             }
         )
 
-    # Проверяем, не подтверждён ли email ранее.
+    # проверяем, не подтверждён ли email ранее.
     if account.email_confirmed:
         return JSONResponse(
             status_code=409,
@@ -203,7 +203,7 @@ async def confirm_email(
             }
         )
 
-    # Подтверждаем email.
+    # подтверждаем email.
     account.email_confirmed = True
 
     await db.commit()
@@ -231,7 +231,7 @@ async def login(
     db: AsyncSession = Depends(get_db),
     x_user_id: str | None = Header(default=None)
 ):
-    # Проверяем, не авторизован ли уже пользователь
+    # проверяем, не авторизован ли уже пользователь
     if x_user_id:
         try:
             current_user_id = UUID(x_user_id)
@@ -266,14 +266,14 @@ async def login(
                 }
             )
 
-    # Ищем аккаунт по email
+    # ищем аккаунт по email
     result = await db.execute(
         select(Account).where(Account.email == data.email)
     )
 
     account = result.scalar_one_or_none()
 
-    # Проверяем email и пароль
+    # проверяем email и пароль
     if account is None:
         return JSONResponse(
             status_code=401,
@@ -305,7 +305,7 @@ async def login(
             }
         )
 
-    # Проверяем подтверждение email
+    # проверяем подтверждение email
     if not account.email_confirmed:
         return JSONResponse(
             status_code=403,
@@ -317,7 +317,7 @@ async def login(
             }
         )
 
-    # Проверяем блокировку аккаунта
+    # проверяем блокировку аккаунта
     if account.is_blocked:
         return JSONResponse(
             status_code=403,
@@ -329,7 +329,7 @@ async def login(
             }
         )
 
-    # Включаем флаг авторизации
+    # включаем флаг авторизации
     account.is_logged_in = True
 
     await db.commit()

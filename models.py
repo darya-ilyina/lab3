@@ -124,7 +124,7 @@ class Order(Base):
     delivery_address: Mapped[str] = mapped_column(
         String(500), nullable=False
     )
-    total_price: Mapped[float] = mapped_column(
+    total_price: Mapped[Decimal] = mapped_column(
         Numeric(10, 2), nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
@@ -162,7 +162,7 @@ class OrderItem(Base):
     quantity: Mapped[int] = mapped_column(
         SmallInteger, nullable=False
     )
-    unit_price: Mapped[float] = mapped_column(
+    unit_price: Mapped[Decimal] = mapped_column(
         Numeric(6, 2), nullable=False
     )
 

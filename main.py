@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI, HTTPException, Query, Depends, Request
+from fastapi import FastAPI, HTTPException, Query, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -8,6 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
 from controllers.auth import router as auth_router
+from controllers.api import router as api_router
+from collections import defaultdict, deque
+from time import time
 
 
 app = FastAPI(
@@ -17,11 +20,37 @@ app = FastAPI(
 )
 
 
-# Подключение авторизации
+# подключение авторизации
 app.include_router(auth_router)
+app.include_router(api_router)
+
+# ограничиваем частоту обращений к api
+_requests = defaultdict(deque)
+
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):
+    if request.url.path.startswith("/api/"):
+        now = time()
+        client = request.client.host if request.client else "unknown"
+        bucket = _requests[client]
+        while bucket and now - bucket[0] > 60:
+            bucket.popleft()
+        if len(bucket) >= 60:
+            return JSONResponse(status_code=429, headers={"Retry-After": "60"}, content={"error": {"code": "RATE_LIMIT_EXCEEDED", "message": "Превышен лимит запросов", "details": []}})
+        bucket.append(now)
+    return await call_next(request)
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    detail = exc.detail
+    if isinstance(detail, dict):
+        payload = {"error": {"code": detail.get("code", "REQUEST_ERROR"), "message": detail.get("message", "Ошибка запроса"), "details": detail.get("details", [])}}
+    else:
+        payload = {"error": {"code": "REQUEST_ERROR", "message": str(detail), "details": []}}
+    return JSONResponse(status_code=exc.status_code, headers=exc.headers, content=payload)
 
 
-# Обработка ошибок валидации
+# обработка ошибок валидации
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(
     request: Request,
@@ -47,7 +76,7 @@ async def validation_exception_handler(
     )
 
 
-# Модель ответа калькулятора из лабораторной работы №3
+# модель ответа калькулятора из лабораторной работы №3
 class CalculationResponse(BaseModel):
     model_config = ConfigDict(strict=True)
 
@@ -57,7 +86,7 @@ class CalculationResponse(BaseModel):
     product: int
 
 
-# Калькулятор из лабораторной работы №3
+# калькулятор из лабораторной работы №3
 @app.get(
     "/calculate",
     response_model=CalculationResponse,
@@ -113,18 +142,18 @@ def calculate(
     )
 
 
-# Проверка подключения к базе данных
+# проверка подключения к базе данных
 @app.get("/db-check")
 async def db_check(db: AsyncSession = Depends(get_db)):
     result = await db.execute(text("SELECT 1"))
     return {"database": "connected", "result": result.scalar()}
 
 
-# Подключение статических файлов Frontend
+# подключение статических файлов frontend
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
-# Главная страница FoodGo
+# главная страница foodgo
 @app.get("/")
 async def home():
     return FileResponse("static/index.html")
