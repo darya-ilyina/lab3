@@ -27,17 +27,17 @@ DISHES = [
     ("Чизкейк", "Нежный десерт с ванильными нотами.", "8.20", False),
 ]
 ACCOUNTS = [
-    ("user@foodgo.local", "Иван Иванов", "USER"),
-    ("user2@foodgo.local", "Анна Смирнова", "USER"),
-    ("user3@foodgo.local", "Максим Петров", "USER"),
-    ("user4@foodgo.local", "Елена Козлова", "USER"),
-    ("user5@foodgo.local", "Артём Соколов", "USER"),
-    ("user6@foodgo.local", "Мария Волкова", "USER"),
-    ("user7@foodgo.local", "Даниил Морозов", "USER"),
-    ("user8@foodgo.local", "Полина Новикова", "USER"),
-    ("operator@foodgo.local", "Пётр Оператор", "OPERATOR"),
-    ("operator2@foodgo.local", "Ольга Оператор", "OPERATOR"),
-    ("admin@foodgo.local", "Администратор FoodGo", "ADMIN"),
+    ("user@foodgo.com", "Иван Иванов", "USER"),
+    ("user2@foodgo.com", "Анна Смирнова", "USER"),
+    ("user3@foodgo.com", "Максим Петров", "USER"),
+    ("user4@foodgo.com", "Елена Козлова", "USER"),
+    ("user5@foodgo.com", "Артём Соколов", "USER"),
+    ("user6@foodgo.com", "Мария Волкова", "USER"),
+    ("user7@foodgo.com", "Даниил Морозов", "USER"),
+    ("user8@foodgo.com", "Полина Новикова", "USER"),
+    ("operator@foodgo.com", "Пётр Оператор", "OPERATOR"),
+    ("operator2@foodgo.com", "Ольга Оператор", "OPERATOR"),
+    ("admin@foodgo.com", "Администратор FoodGo", "ADMIN"),
 ]
 
 async def main():
@@ -63,17 +63,17 @@ async def main():
         await db.flush()
         if await db.scalar(select(Order.id).limit(1)) is None:
             examples = [
-                ("user@foodgo.local", "NEW", "Минск, ул. Ленина, 10", [("Бургер FoodGo", 2), ("Лимонад цитрусовый", 1)]),
-                ("user2@foodgo.local", "COOKING", "Минск, пр-т Победителей, 25", [("Паста Карбонара", 1), ("Салат Цезарь", 1)]),
-                ("user3@foodgo.local", "DELIVERED", "Минск, ул. Немига, 5", [("Пицца Маргарита", 1), ("Чизкейк", 1)]),
-                ("user4@foodgo.local", "DELIVERING", "Минск, ул. Сурганова, 12", [("Боул с курицей", 1), ("Морс ягодный", 2)]),
-                ("user5@foodgo.local", "NEW", "Минск, ул. Кальварийская, 8", [("Картофель фри", 2), ("Наггетсы", 1)]),
-                ("user6@foodgo.local", "CANCELLED", "Минск, ул. Орловская, 20", [("Сырные шарики", 1), ("Лимонад цитрусовый", 1)]),
-                ("user7@foodgo.local", "DELIVERED", "Минск, ул. Богдановича, 44", [("Томатный суп", 1), ("Чизкейк", 1)]),
-                ("user8@foodgo.local", "COOKING", "Минск, ул. Притыцкого, 6", [("Бургер FoodGo", 1), ("Картофель фри", 1)]),
-                ("user@foodgo.local", "DELIVERING", "Минск, ул. Куйбышева, 18", [("Пицца Маргарита", 1), ("Морс ягодный", 1)]),
-                ("user2@foodgo.local", "NEW", "Минск, ул. Якуба Коласа, 3", [("Паста Карбонара", 1), ("Сырные шарики", 1)]),
-                ("user3@foodgo.local", "DELIVERED", "Минск, ул. Московская, 14", [("Салат Цезарь", 1), ("Томатный суп", 1), ("Лимонад цитрусовый", 1)]),
+                ("user@foodgo.com", "NEW", "Минск, ул. Ленина, 10", [("Бургер FoodGo", 2), ("Лимонад цитрусовый", 1)]),
+                ("user2@foodgo.com", "COOKING", "Минск, пр-т Победителей, 25", [("Паста Карбонара", 1), ("Салат Цезарь", 1)]),
+                ("user3@foodgo.com", "DELIVERED", "Минск, ул. Немига, 5", [("Пицца Маргарита", 1), ("Чизкейк", 1)]),
+                ("user4@foodgo.com", "DELIVERING", "Минск, ул. Сурганова, 12", [("Боул с курицей", 1), ("Морс ягодный", 2)]),
+                ("user5@foodgo.com", "NEW", "Минск, ул. Кальварийская, 8", [("Картофель фри", 2), ("Наггетсы", 1)]),
+                ("user6@foodgo.com", "CANCELLED", "Минск, ул. Орловская, 20", [("Сырные шарики", 1), ("Лимонад цитрусовый", 1)]),
+                ("user7@foodgo.com", "DELIVERED", "Минск, ул. Богдановича, 44", [("Томатный суп", 1), ("Чизкейк", 1)]),
+                ("user8@foodgo.com", "COOKING", "Минск, ул. Притыцкого, 6", [("Бургер FoodGo", 1), ("Картофель фри", 1)]),
+                ("user@foodgo.com", "DELIVERING", "Минск, ул. Куйбышева, 18", [("Пицца Маргарита", 1), ("Морс ягодный", 1)]),
+                ("user2@foodgo.com", "NEW", "Минск, ул. Якуба Коласа, 3", [("Паста Карбонара", 1), ("Сырные шарики", 1)]),
+                ("user3@foodgo.com", "DELIVERED", "Минск, ул. Московская, 14", [("Салат Цезарь", 1), ("Томатный суп", 1), ("Лимонад цитрусовый", 1)]),
             ]
             for email, status, address, lines in examples:
                 total = sum((dishes[name].price * qty for name, qty in lines), Decimal("0.00"))
